@@ -2,7 +2,7 @@
 
 Call a [LiveKit](https://docs.livekit.io/agents/) voice agent from a softphone through a self-hosted **Asterisk** PBX, on one Linux laptop.
 
-LiveKit's telephony docs walk through cloud carriers. I couldn't find a guide for a self-hosted Asterisk PBX (December 2026), so this is a working reference for the Asterisk side: `pjsip.conf`, the dialplan, endpoint matching, DTMF and transfers. No phone number or carrier is needed, only a [Sarvam](https://www.sarvam.ai/) API key for speech and language.
+Asterisk, LiveKit server and LiveKit SIP all run on your own machine, so you can follow a call through every hop. The repo covers the Asterisk side (`pjsip.conf`, dialplan, endpoint matching), keypad input, transfers and measured response times. No phone number or carrier is needed, only a [Sarvam](https://www.sarvam.ai/) API key for speech and language.
 
 The demo agent is the phone receptionist of a made-up restaurant. It answers questions, books tables, takes keypad input and transfers the caller to another extension.
 
@@ -51,40 +51,20 @@ sudo ss -lunp | grep -E ':5060 |:5070 '
 sudo ss -ltnp | grep -E ':7880 |:6379 '
 ```
 
-### 2. Start Asterisk and LiveKit
+### 2. Start everything
 
 ```bash
 git clone https://github.com/sharan-raj-ai/asterisk-livekit-voice-agent.git
 cd asterisk-livekit-voice-agent
-docker compose build asterisk     # first time only, compiles Asterisk; can take 30 minutes
-docker compose up -d
-docker compose exec asterisk asterisk -rx "pjsip show endpoints"   # 1001, 1002 and livekit
+cp agent/.env.example agent/.env   # then add your SARVAM_API_KEY
+./start.sh
 ```
 
-### 3. Create the LiveKit trunk and dispatch rule
+`start.sh` starts the containers, creates the LiveKit trunk and dispatch rule if they're missing, installs the Python packages and runs the agent. The first run compiles Asterisk, which can take 30 minutes. Wait for `registered worker`. It's safe to run again.
 
-```bash
-export LIVEKIT_URL=http://127.0.0.1:7880 LIVEKIT_API_KEY=devkey LIVEKIT_API_SECRET=secret
-export LIVEKIT_LEGACY_AUTH=1   # lk 3.x otherwise asks for a LiveKit Cloud sign-in
-lk sip inbound create livekit/inbound-trunk.json
-lk sip dispatch create livekit/dispatch-rule.json
-```
+The trunk accepts calls to `2000` from `127.0.0.1`. The dispatch rule puts each caller in their own room and sends the agent named `asterisk-agent`.
 
-The trunk accepts calls to `2000` from `127.0.0.1`. The dispatch rule puts each caller in their own room and sends the agent named `asterisk-agent`. Redis keeps no data on disk here, so run this again after `docker compose down`.
-
-### 4. Run the agent
-
-```bash
-cd agent
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-cp .env.example .env              # then add your SARVAM_API_KEY
-python agent.py dev
-```
-
-Wait for `registered worker`.
-
-### 5. Register the softphone and call
+### 3. Register the softphone and call
 
 Add a third-party SIP account:
 
@@ -128,6 +108,7 @@ Everything the receptionist knows is in [`agent/restaurant.py`](agent/restaurant
 
 | Path | What it is |
 |---|---|
+| `start.sh` | Starts the containers and the agent |
 | `asterisk/config/pjsip.conf` | Transports, softphone extensions, LiveKit trunk |
 | `asterisk/config/extensions.conf` | Dialplan, including transfer fallback |
 | `livekit/` | Inbound trunk and dispatch rule |
@@ -182,8 +163,8 @@ docker compose exec asterisk asterisk -rvvv         # in another; then: pjsip se
 |---|---|
 | Softphone shows `IOError` | Transport set to TLS. Use TCP |
 | Softphone shows an error and nothing reaches Asterisk | No UDP port open. Use TCP |
-| `lk` says `no user is signed in` | Set `LIVEKIT_LEGACY_AUTH=1` |
-| `doesn't match any Dispatch Rules` in `livekit-sip` logs | Create the trunk and dispatch rule (step 3) |
+| `lk` says `no user is signed in` when run by hand | `export LIVEKIT_LEGACY_AUTH=1` |
+| `doesn't match any Dispatch Rules` in `livekit-sip` logs | Run `./start.sh` again; it recreates the trunk and dispatch rule |
 | Call connects, agent never joins | Agent not running, or `agent_name` in `dispatch-rule.json` differs from `AGENT_NAME` |
 | Agent joins but you hear nothing | Check the agent terminal for a Sarvam error |
 | Agent answers itself | Use headphones |
