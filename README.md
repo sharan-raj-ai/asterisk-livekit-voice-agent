@@ -94,6 +94,10 @@ docker compose exec asterisk asterisk -rx "core show channels verbose"
 
 Both channels (`PJSIP/1001-...` and `PJSIP/livekit-...`) should show `g722`. If one shows `ulaw`, the softphone or LiveKit side fell back to G.711: check the softphone's codec order. `docker compose logs livekit-sip` also logs the negotiated codec.
 
+## Keypad menu
+
+Press keys on the softphone's keypad during a call. `1` picks sales, `2` picks support, `0` asks for a transfer (not available yet), and any other key repeats the menu. A keypress cuts off whatever the agent is saying. The keys are handled in `agent.py` (`MENU_REPLIES`), not by the language model. Run the menu tests with `python -m unittest -v` from `agent/`.
+
 ## Troubleshooting
 
 Watch everything while you call:
