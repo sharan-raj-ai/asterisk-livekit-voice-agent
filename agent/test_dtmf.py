@@ -1,7 +1,7 @@
 """Keypad menu and transfer tests.  Run:  python -m unittest -v"""
 
 import unittest
-from unittest.mock import AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from livekit import rtc
 
@@ -60,6 +60,13 @@ def call(caller_kind=rtc.ParticipantKind.PARTICIPANT_KIND_SIP):
 
 
 class Transfer(unittest.IsolatedAsyncioTestCase):
+    """The cold (SIP REFER) path. The warm path is in test_handoff.py."""
+
+    def setUp(self):
+        patcher = patch.object(agent, "TRANSFER_MODE", "cold")
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     async def test_announces_then_refers_the_caller_to_asterisk(self):
         session, ctx = call()
         order = []

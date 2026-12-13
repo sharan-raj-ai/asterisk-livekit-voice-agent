@@ -8,7 +8,7 @@ The demo agent is the phone receptionist of a made-up restaurant. It answers que
 
 ## Architecture
 
-![Softphone 1001 calls Asterisk 22 over SIP with G.722. Asterisk passes the call to LiveKit SIP, which joins it to a LiveKit room where agent.py listens and speaks. On transfer, LiveKit SIP sends Asterisk a SIP REFER and Asterisk rings extension 1002.](docs/architecture.svg)
+![Softphone 1001 calls Asterisk 22 over SIP with G.722. Asterisk passes the call to LiveKit SIP, which joins it to a LiveKit room where agent.py listens and speaks. On a cold transfer, LiveKit SIP sends Asterisk a SIP REFER and Asterisk rings extension 1002.](docs/architecture.svg)
 
 ## Scope and versions
 
@@ -87,11 +87,17 @@ docker compose exec asterisk asterisk -rx "core show channels verbose"
 
 Keys are handled in `agent.py` (`MENU_REPLIES`), not by the language model, and cut off whatever the agent is saying. You can also ask to be transferred.
 
-The transfer is a **cold transfer**: the agent says "Transferring you now", LiveKit sends Asterisk a SIP REFER, Asterisk rings the extension, and the agent leaves the call. The agent can only transfer to `1002`.
+The default is a **warm transfer**. The agent asks the caller to hold and rings `1002` into the same LiveKit room. It tells the person who answers why the caller needs help and asks whether now is a good time. If they agree, it connects the two and stays silent. If they refuse, it asks for a message if they didn't give one, hangs them up, tells the caller, including the message, and carries on. The caller hears hold music while the front desk decides. It stops sending audio to speech-to-text, so nothing can trigger it. If nobody answers, it apologises and carries on with the call. When either person hangs up, the call ends.
+
+They can answer by voice, or press `1` for yes and `2` for no. A separate speech-to-text stream listens to them, and the language model decides yes or no and whether there is a message. It then rewords the message politely, speaking for the restaurant and seeing only the front desk's words. If a rewrite adds a time or day, the caller hears a quote instead. Only a clear yes connects: after three unclear or silent attempts, the call stays with the agent.
+
+During this exchange the caller hears neither the agent nor the front desk: only the front desk may subscribe to the agent's track, and the server stops the audio between the two people. LiveKit's [`WarmTransferTask`](https://docs.livekit.io/agents/prebuilt/tasks/warm-transfer/) uses a second room and `MoveParticipant`, which only LiveKit Cloud has. This one works in a single room on a self-hosted server.
+
+Set `TRANSFER_MODE=cold` in `agent/.env` for a **cold transfer** instead: LiveKit sends Asterisk a SIP REFER and the agent leaves the call. Either way, the agent can only transfer to `1002`.
 
 To test it, register `1002` (password `lab-1002-pass`) on a second device, such as Linphone on a phone on the same Wi-Fi, with domain `<laptop LAN IP>:5070` and transport TCP. If a firewall is on, allow your LAN to reach port 5070 and UDP 10000-10020.
 
-Asterisk takes the caller before it rings the extension, so if nobody answers within 20 seconds the dialplan sends them back to the agent, which greets them again. The agent still logs that transfer as successful.
+In cold mode, Asterisk takes the caller before it rings the extension, so if nobody answers within 20 seconds the dialplan sends them back to the agent, which greets them again. The agent still logs that transfer as successful.
 
 ## Make it your own
 
@@ -104,6 +110,8 @@ Everything the receptionist knows is in [`agent/restaurant.py`](agent/restaurant
 | `asterisk/config/extensions.conf` | Dialplan, including transfer fallback |
 | `livekit/` | Inbound trunk and dispatch rule |
 | `agent/agent.py` | The agent: session, keypad, transfer and booking tools |
+| `agent/handoff.py` | Warm transfer |
+| `agent/consult.py` | Asks the front desk whether to connect |
 | `agent/latency.py` | Per-turn response-time log and summary |
 
 Tests: `python -m unittest -v` from `agent/`.
@@ -172,7 +180,6 @@ docker compose down
 
 ## Roadmap
 
-- Warm transfer: brief the person before connecting the caller
 - Outbound calls
 - FreePBX 17
 

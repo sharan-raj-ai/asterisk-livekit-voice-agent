@@ -23,6 +23,7 @@ from livekit.agents import (
 )
 from livekit.plugins import sarvam
 
+import handoff
 import latency
 import restaurant
 
@@ -50,6 +51,10 @@ GREETING = f"Thank you for calling The Copper Tiffin, this is Meera. {MENU_PROMP
 ALLOWED_EXTENSIONS = ("1002",)
 RECEPTION_EXTENSION = "1002"
 ASTERISK_SIP = os.getenv("ASTERISK_SIP", "127.0.0.1:5070")
+# "warm" rings the front desk into the call and briefs them; "cold" hands the caller to Asterisk with REFER.
+TRANSFER_MODE = os.getenv("TRANSFER_MODE", "warm")
+# Dialplan extensions that ring a phone without falling back to the agent.
+CONSULT_NUMBERS = {"1002": "8002"}
 
 server = AgentServer()
 
@@ -58,13 +63,16 @@ def dtmf_reply(digit: str) -> str:
     return MENU_REPLIES.get(digit, f"That key isn't on the menu. {MENU_PROMPT}")
 
 
-async def transfer_caller(session: AgentSession, ctx: JobContext, extension: str) -> bool:
-    """Cold transfer: LiveKit sends Asterisk a SIP REFER and the caller leaves the room."""
+async def transfer_caller(
+    session: AgentSession, ctx: JobContext, extension: str, reason: str = ""
+) -> bool:
+    """Transfer the SIP caller, in the way TRANSFER_MODE says."""
     caller = next(
         (
             p
             for p in ctx.room.remote_participants.values()
             if p.kind == rtc.ParticipantKind.PARTICIPANT_KIND_SIP
+            and p.identity != handoff.FRONT_DESK
         ),
         None,
     )
@@ -72,6 +80,17 @@ async def transfer_caller(session: AgentSession, ctx: JobContext, extension: str
         logger.warning("transfer to %s refused (caller present: %s)", extension, caller is not None)
         return False
 
+    if TRANSFER_MODE != "cold":
+        return await handoff.warm_transfer(
+            session,
+            ctx,
+            caller,
+            CONSULT_NUMBERS[extension],
+            asterisk=ASTERISK_SIP,
+            reason=reason,
+        )
+
+    # Cold transfer: LiveKit sends Asterisk a SIP REFER and the caller leaves the room.
     await session.say("Transferring you now.", allow_interruptions=False)
     try:
         await ctx.api.sip.transfer_sip_participant(
@@ -95,6 +114,8 @@ def handle_dtmf(
     """Answer a keypress from the phone caller, cutting off whatever is being said."""
     participant = ev.participant
     if participant is None or participant.kind != rtc.ParticipantKind.PARTICIPANT_KIND_SIP:
+        return
+    if not session.input.audio_enabled:  # handing over: the keys are no longer for the agent
         return
     logger.info("DTMF digit received: %s", ev.digit)
     session.interrupt()
@@ -123,17 +144,18 @@ class FrontDesk(Agent):
         return result
 
     @function_tool
-    async def transfer_to_extension(self, extension: str) -> str | None:
+    async def transfer_to_extension(self, extension: str, reason: str) -> str | None:
         """Transfer the caller to the restaurant's phone. Only call this when the caller asks to be
         transferred or to speak to a person.
 
         Args:
             extension: "1002", the front desk.
+            reason: What the caller needs, in under fifteen words, for the front desk.
         """
         if extension not in ALLOWED_EXTENSIONS:
             return f"Not transferred. Only these extensions exist: {', '.join(ALLOWED_EXTENSIONS)}."
-        await transfer_caller(self.session, get_job_context(), extension)
-        return None  # the caller has either left, or has already been told it failed
+        await transfer_caller(self.session, get_job_context(), extension, reason)
+        return None  # the caller has been connected, or already told it failed
 
     async def on_enter(self) -> None:
         self.session.say(GREETING)
