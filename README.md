@@ -95,7 +95,7 @@ The default is a **warm transfer**. The agent asks the caller to hold and rings 
 
 They can answer by voice, or press `1` for yes and `2` for no. A separate speech-to-text stream listens to them, and the language model decides yes or no and whether there is a message. It then rewords the message politely, speaking for the restaurant and seeing only the front desk's words. If a rewrite adds a time or day, the caller hears a quote instead. Only a clear yes connects: after three unclear or silent attempts, the call stays with the agent.
 
-The server cuts the audio just after the front desk answers, so the two may hear each other for a moment first. From then until they accept, the caller hears neither the agent nor the front desk: only the front desk may subscribe to the agent's track, and the server stops the audio between the two people. LiveKit's [`WarmTransferTask`](https://docs.livekit.io/agents/prebuilt/tasks/warm-transfer/) uses a second room and `MoveParticipant`, which only LiveKit Cloud has. This one works in a single room on a self-hosted server.
+During the briefing, the caller hears neither the agent nor the front desk: only the front desk may subscribe to the agent's track, and the server stops the audio between the two people. LiveKit's [`WarmTransferTask`](https://docs.livekit.io/agents/prebuilt/tasks/warm-transfer/) uses a second room and `MoveParticipant`, which only LiveKit Cloud has. This one works in a single room on a self-hosted server.
 
 Set `TRANSFER_MODE=cold` in `agent/.env` for a **cold transfer** instead: LiveKit sends Asterisk a SIP REFER and the agent leaves the call. Either way, the agent can only transfer to `1002`.
 
