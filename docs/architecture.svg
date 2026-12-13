@@ -41,6 +41,6 @@
     <text x="420" y="65">SIP + RTP</text><text x="420" y="95">G.722</text>
     <text x="645" y="65">Opus</text>
     <text x="765" y="175">transfer request</text>
-    <text x="420" y="175">SIP REFER</text>
+    <text x="420" y="175">warm: SIP INVITE</text><text x="420" y="193">cold: SIP REFER</text>
   </g>
 </svg>

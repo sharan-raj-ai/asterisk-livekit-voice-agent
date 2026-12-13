@@ -10,7 +10,7 @@ The demo agent is the phone receptionist of a made-up restaurant. It answers que
 
 ## Architecture
 
-![Softphone 1001 calls Asterisk 22 over SIP with G.722. Asterisk passes the call to LiveKit SIP, which joins it to a LiveKit room where agent.py listens and speaks. On a cold transfer, LiveKit SIP sends Asterisk a SIP REFER and Asterisk rings extension 1002.](docs/architecture.svg)
+![Softphone 1001 calls Asterisk 22 over SIP with G.722. Asterisk passes the call to LiveKit SIP, which joins it to a LiveKit room where agent.py listens and speaks. On a transfer, LiveKit SIP sends Asterisk a SIP INVITE (warm) or a SIP REFER (cold) and Asterisk rings extension 1002.](docs/architecture.svg)
 
 ## Scope and versions
 
@@ -89,11 +89,11 @@ docker compose exec asterisk asterisk -rx "core show channels verbose"
 
 Keys are handled in `agent.py` (`MENU_REPLIES`), not by the language model, and cut off whatever the agent is saying. You can also ask to be transferred.
 
-The default is a **warm transfer**. The agent asks the caller to hold and rings `1002` into the same LiveKit room. It tells the person who answers why the caller needs help and asks whether now is a good time. If they agree, it connects the two and stays silent. If they refuse, it asks for a message if they didn't give one, hangs them up, tells the caller, including the message, and carries on. The caller hears hold music while the front desk decides. It stops sending audio to speech-to-text, so nothing can trigger it. If nobody answers, it apologises and carries on with the call. When either person hangs up, the call ends.
+The default is a **warm transfer**. The agent asks the caller to hold and rings `1002` into the same LiveKit room. It tells the person who answers why the caller needs help and asks whether now is a good time. If they agree, it connects the two and stays silent. If they refuse, it asks for a message if they didn't give one, hangs them up, tells the caller, including the message, and carries on. The caller hears hold music while the front desk decides. The agent stops sending the caller's audio to speech-to-text, so nothing can trigger it. If nobody answers, it apologises and carries on with the call. When either person hangs up, the call ends.
 
 They can answer by voice, or press `1` for yes and `2` for no. A separate speech-to-text stream listens to them, and the language model decides yes or no and whether there is a message. It then rewords the message politely, speaking for the restaurant and seeing only the front desk's words. If a rewrite adds a time or day, the caller hears a quote instead. Only a clear yes connects: after three unclear or silent attempts, the call stays with the agent.
 
-During this exchange the caller hears neither the agent nor the front desk: only the front desk may subscribe to the agent's track, and the server stops the audio between the two people. LiveKit's [`WarmTransferTask`](https://docs.livekit.io/agents/prebuilt/tasks/warm-transfer/) uses a second room and `MoveParticipant`, which only LiveKit Cloud has. This one works in a single room on a self-hosted server.
+The server cuts the audio just after the front desk answers, so the two may hear each other for a moment first. From then until they accept, the caller hears neither the agent nor the front desk: only the front desk may subscribe to the agent's track, and the server stops the audio between the two people. LiveKit's [`WarmTransferTask`](https://docs.livekit.io/agents/prebuilt/tasks/warm-transfer/) uses a second room and `MoveParticipant`, which only LiveKit Cloud has. This one works in a single room on a self-hosted server.
 
 Set `TRANSFER_MODE=cold` in `agent/.env` for a **cold transfer** instead: LiveKit sends Asterisk a SIP REFER and the agent leaves the call. Either way, the agent can only transfer to `1002`.
 
