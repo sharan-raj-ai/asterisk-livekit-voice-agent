@@ -3,7 +3,7 @@
 # First build takes roughly 15-30 minutes on an older laptop; later starts are instant.
 FROM debian:bookworm-slim AS build
 
-ARG ASTERISK_VERSION=22-current
+ARG ASTERISK_VERSION=22.12.0
 ENV DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
@@ -12,7 +12,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /usr/src
-RUN wget -q https://downloads.asterisk.org/pub/telephony/asterisk/asterisk-${ASTERISK_VERSION}.tar.gz \
+RUN wget -q https://downloads.asterisk.org/pub/telephony/asterisk/releases/asterisk-${ASTERISK_VERSION}.tar.gz \
     && tar xzf asterisk-${ASTERISK_VERSION}.tar.gz \
     && rm asterisk-${ASTERISK_VERSION}.tar.gz \
     && mv asterisk-* asterisk
