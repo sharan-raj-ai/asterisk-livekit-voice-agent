@@ -169,6 +169,7 @@ docker compose exec asterisk asterisk -rvvv         # in another; then: pjsip se
 | `lk` says `no user is signed in` when run by hand | `export LIVEKIT_LEGACY_AUTH=1` |
 | `doesn't match any Dispatch Rules` in `livekit-sip` logs | Run `./start.sh` again; it recreates the trunk and dispatch rule |
 | Call connects, agent never joins | Agent not running, or `agent_name` in `dispatch-rule.json` differs from `AGENT_NAME` |
+| Call rings and is never answered; `docker compose logs livekit` shows `no servers available` | The machine is too busy, so LiveKit passed over the agent. Close heavy programs and call again |
 | Agent joins but you hear nothing | Check the agent terminal for a Sarvam error |
 | Agent answers itself | Use headphones |
 | Sounds narrowband | `core show channels verbose` shows `ulaw`: turn G.722 on in the softphone |
