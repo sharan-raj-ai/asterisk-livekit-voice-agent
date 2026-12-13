@@ -8,16 +8,7 @@ The demo agent is the phone receptionist of a made-up restaurant. It answers que
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    phone["Softphone<br/>ext 1001"] -- "SIP + RTP<br/>G.722" --> ast["Asterisk 22<br/>PJSIP :5070"]
-    ast -- "SIP + RTP<br/>G.722" --> sip["LiveKit SIP<br/>:5060"]
-    sip -- "Opus" --> room["LiveKit server<br/>:7880"]
-    room <--> agent["agent.py<br/>Sarvam STT, LLM, TTS"]
-    agent -. "transfer request" .-> sip
-    sip -. "SIP REFER" .-> ast
-    ast --> other["Second phone<br/>ext 1002"]
-```
+![Softphone 1001 calls Asterisk 22 over SIP with G.722. Asterisk passes the call to LiveKit SIP, which joins it to a LiveKit room where agent.py listens and speaks. On transfer, LiveKit SIP sends Asterisk a SIP REFER and Asterisk rings extension 1002.](docs/architecture.svg)
 
 ## Scope and versions
 

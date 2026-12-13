@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 290" width="1040" height="290" font-family="Helvetica, Arial, sans-serif" font-size="15" text-anchor="middle">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0L10 5L0 10z" fill="#57606a"/>
+    </marker>
+  </defs>
+  <rect width="1040" height="290" rx="8" fill="#ffffff"/>
+
+  <g fill="#f6f8fa" stroke="#57606a" stroke-width="1.5">
+    <rect x="10" y="40" width="130" height="70" rx="8"/>
+    <rect x="240" y="40" width="130" height="70" rx="8"/>
+    <rect x="470" y="40" width="130" height="70" rx="8"/>
+    <rect x="690" y="40" width="130" height="70" rx="8"/>
+    <rect x="900" y="40" width="130" height="70" rx="8"/>
+    <rect x="240" y="205" width="130" height="70" rx="8"/>
+  </g>
+
+  <g stroke="#57606a" stroke-width="1.5" fill="none">
+    <path d="M140 75H238" marker-end="url(#a)"/>
+    <path d="M370 75H468" marker-end="url(#a)"/>
+    <path d="M600 75H688" marker-end="url(#a)"/>
+    <path d="M822 75H898" marker-start="url(#a)" marker-end="url(#a)"/>
+    <path d="M275 110V203" marker-end="url(#a)"/>
+    <g stroke-dasharray="6 5">
+      <path d="M965 110V155H565V112" marker-end="url(#a)"/>
+      <path d="M505 110V155H335V112" marker-end="url(#a)"/>
+    </g>
+  </g>
+
+  <g fill="#1f2328">
+    <text x="75" y="70">Softphone</text><text x="75" y="92">ext 1001</text>
+    <text x="305" y="70">Asterisk 22</text><text x="305" y="92">PJSIP :5070</text>
+    <text x="535" y="70">LiveKit SIP</text><text x="535" y="92">:5060</text>
+    <text x="755" y="70">LiveKit server</text><text x="755" y="92">:7880</text>
+    <text x="965" y="70">agent.py</text><text x="965" y="92" font-size="11">Sarvam STT, LLM, TTS</text>
+    <text x="305" y="235">Second phone</text><text x="305" y="257">ext 1002</text>
+  </g>
+
+  <g fill="#57606a" font-size="13">
+    <text x="190" y="65">SIP + RTP</text><text x="190" y="95">G.722</text>
+    <text x="420" y="65">SIP + RTP</text><text x="420" y="95">G.722</text>
+    <text x="645" y="65">Opus</text>
+    <text x="765" y="175">transfer request</text>
+    <text x="420" y="175">SIP REFER</text>
+  </g>
+</svg>
