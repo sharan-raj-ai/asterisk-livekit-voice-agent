@@ -6,6 +6,8 @@ Call a [LiveKit](https://docs.livekit.io/agents/) voice agent from a softphone t
 
 Asterisk, LiveKit server and LiveKit SIP all run on your own machine, so you can follow a call through every hop. The repo covers the Asterisk side (`pjsip.conf`, dialplan, endpoint matching), keypad input, transfers and measured response times. No phone number or carrier is needed, only a [Sarvam](https://www.sarvam.ai/) API key for speech and language.
 
+**Warm transfer on a self-hosted server.** LiveKit's prebuilt `WarmTransferTask` needs `MoveParticipant`, which is only available on LiveKit Cloud. This repo does the handover in a single room instead: Asterisk rings the front desk, who can accept, refuse or leave a message by voice. [How it works](#keypad-and-transfer)
+
 The demo agent is the phone receptionist of a made-up restaurant. It answers questions, books tables, takes keypad input and transfers the caller to another extension.
 
 ## Architecture
