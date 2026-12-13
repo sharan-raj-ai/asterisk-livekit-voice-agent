@@ -9,6 +9,7 @@ fail() { echo "start.sh: $*" >&2; exit 1; }
 for tool in docker lk python3 curl; do
   command -v "$tool" >/dev/null || fail "'$tool' is not installed (README, step 1)"
 done
+python3 -c 'import sys; sys.exit(sys.version_info < (3, 11))' || fail "Python 3.11 or newer is needed"
 
 [ -f agent/.env ] || cp agent/.env.example agent/.env
 key_line=$(grep '^SARVAM_API_KEY=' agent/.env || true)

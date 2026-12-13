@@ -36,7 +36,7 @@ It should also work with Asterisk 20 or later using PJSIP. `chan_sip` isn't supp
 
 1. [Docker Engine and the Compose plugin](https://docs.docker.com/engine/install/ubuntu/), then `sudo usermod -aG docker $USER` and log in again.
 2. LiveKit CLI: `curl -sSL https://get.livekit.io/cli | bash`
-3. Python: `sudo apt install python3-venv python3-pip`
+3. Python 3.11 or newer: `sudo apt install python3-venv python3-pip`. Ubuntu 22.04 ships 3.10, which is too old.
 4. A softphone with G.722, such as [Linphone](https://www.linphone.org/). Its AppImage may need `sudo apt install libfuse2t64`.
 
 These should print nothing, or another program is using a port:
