@@ -15,7 +15,7 @@ services:
     restart: unless-stopped
 
   livekit:
-    image: livekit/livekit-server:latest
+    image: livekit/livekit-server:v1.14.0
     network_mode: host
     # --dev uses the API key "devkey" and secret "secret". Local testing only.
     command: ["--dev", "--redis-host", "127.0.0.1:6379"]
@@ -23,7 +23,7 @@ services:
     restart: unless-stopped
 
   livekit-sip:
-    image: livekit/sip:latest
+    image: livekit/sip:v1.28.0
     network_mode: host
     environment:
       SIP_CONFIG_BODY: |
