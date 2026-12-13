@@ -95,7 +95,7 @@ Asterisk takes the caller before it rings the extension, so if nobody answers wi
 
 ## Make it your own
 
-Everything the receptionist knows is in [`agent/restaurant.py`](agent/restaurant.py). Bookings are saved to `agent/reservations.jsonl`.
+Everything the receptionist knows is in [`agent/restaurant.py`](agent/restaurant.py). Bookings are saved to `agent/reservations.jsonl`, up to 60 seats at a time, with each party seated for 90 minutes.
 
 | Path | What it is |
 |---|---|

@@ -9,6 +9,9 @@ from zoneinfo import ZoneInfo
 TIMEZONE = ZoneInfo("Asia/Kolkata")
 BOOKINGS_PATH = Path(__file__).with_name("reservations.jsonl")
 MAX_GUESTS = 10
+# Indoor seats that can be booked at once, and how long a party keeps them.
+SEATS = 60
+SITTING = timedelta(minutes=90)
 # First and last seating for lunch and dinner.
 SEATINGS = ((time(12, 0), time(15, 0)), (time(19, 0), time(22, 15)))
 
@@ -76,6 +79,20 @@ def instructions(now: datetime) -> str:
     )
 
 
+def seats_taken(when: datetime, path: Path) -> int:
+    """The most seats already booked at any one moment of a sitting that starts at `when`."""
+    if not path.exists():
+        return 0
+    parties = []
+    for line in path.read_text().splitlines():
+        row = json.loads(line)
+        start = datetime.strptime(f"{row['date']} {row['time']}", "%Y-%m-%d %H:%M")
+        parties.append((start.replace(tzinfo=when.tzinfo), row["guests"]))
+    # Occupancy only rises when a party arrives, so checking those moments is enough.
+    moments = [when] + [start for start, _ in parties if when < start < when + SITTING]
+    return max(sum(n for start, n in parties if start <= m < start + SITTING) for m in moments)
+
+
 def book(
     name: str, date: str, at: str, guests: int, *, now: datetime, path: Path = BOOKINGS_PATH
 ) -> str:
@@ -96,6 +113,8 @@ def book(
         return "Not booked: the restaurant is closed on Mondays."
     if not any(first <= when.time() <= last for first, last in SEATINGS):
         return "Not booked: outside seating hours, 12:00 to 15:00 and 19:00 to 22:15."
+    if seats_taken(when, path) + guests > SEATS:
+        return "Not booked: no seats left at that time. Offer another time or day."
 
     reference = f"CT-{secrets.randbelow(9000) + 1000}"
     row = {"reference": reference, "name": name.strip(), "date": date, "time": at, "guests": guests}

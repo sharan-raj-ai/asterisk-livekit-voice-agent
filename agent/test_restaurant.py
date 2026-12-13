@@ -52,6 +52,29 @@ class Booking(unittest.TestCase):
                 self.assertIn(reason, result)
         self.assertEqual(self.saved(), [])
 
+    def fill(self, time):
+        for _ in range(6):
+            self.assertTrue(self.book(time=time, guests=10).startswith("Booked"))
+
+    def test_a_full_house_refuses_overlapping_bookings(self):
+        self.fill("20:00")
+        for time in ("19:00", "20:00", "21:15"):
+            with self.subTest(time):
+                result = self.book(time=time, guests=1)
+                self.assertIn("no seats left", result)
+        self.assertEqual(len(self.saved()), 6)
+
+    def test_seats_free_up_after_a_sitting_and_on_other_days(self):
+        self.fill("19:00")
+        self.assertTrue(self.book(time="20:30").startswith("Booked"))
+        self.assertTrue(self.book(date="2026-12-16", time="19:00").startswith("Booked"))
+
+    def test_parties_that_never_overlap_each_other_are_not_added_together(self):
+        for time in ("19:00", "20:30"):
+            for _ in range(4):
+                self.book(time=time, guests=10)
+        self.assertTrue(self.book(time="19:45", guests=10).startswith("Booked"))
+
 
 class Prompt(unittest.TestCase):
     def test_prompt_states_today_so_tomorrow_can_be_worked_out(self):
