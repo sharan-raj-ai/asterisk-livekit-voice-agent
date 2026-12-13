@@ -136,17 +136,17 @@ Tests: `python -m unittest -v` from `agent/`.
 
 ## Response time
 
-Time from the caller finishing a sentence to the agent's audio starting: **0.83 s median** (range 0.73 to 1.24 s), over 18 turns in 3 calls on 13 December 2026.
+Time from the caller finishing a sentence to the agent's audio starting: **0.80 s median** over 28 turns in 9 calls on 13 December 2026. 27 turns took 0.73 to 1.24 s; one took 10.4 s because the final transcript arrived 9.7 s late.
 
 | Stage | Median (s) |
 |---|---|
-| Caller stops to agent audio starts | 0.83 |
+| Caller stops to agent audio starts | 0.80 |
 | End of caller's turn detected | 0.50 |
 | Final transcript | 0.29 |
 | LLM first token | 0.19 |
 | TTS first audio | 0.26 |
 
-Setup: the laptop above on home internet; the caller was Linphone on a phone on the same Wi-Fi. Sarvam `saaras:v3-realtime`, `sarvam-105b` and `bulbul:v3`, with a prompt of about 2,700 characters.
+Setup: the laptop above on home internet; the caller used Linphone. Sarvam `saaras:v3-realtime`, `sarvam-105b` and `bulbul:v3`, with a prompt of about 2,700 to 3,400 characters, which grew when warm transfer was added.
 
 - This is a small sample. An earlier 6-turn call with a much shorter prompt measured 1.54 s, mostly from slower speech generation, so expect variation with the network and provider.
 - It's measured inside the agent, so it leaves out the delay through Asterisk and the softphone. The codec on the phone's leg wasn't recorded for these calls.
