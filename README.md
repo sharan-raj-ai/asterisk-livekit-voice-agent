@@ -87,7 +87,7 @@ docker compose exec asterisk asterisk -rx "core show channels verbose"
 
 Keys are handled in `agent.py` (`MENU_REPLIES`), not by the language model, and cut off whatever the agent is saying. You can also ask to be transferred.
 
-The transfer is a **cold transfer**: the agent says "Transferring you now", LiveKit sends Asterisk a SIP REFER, Asterisk rings the extension, and the agent leaves the call. Only `1001` and `1002` are allowed.
+The transfer is a **cold transfer**: the agent says "Transferring you now", LiveKit sends Asterisk a SIP REFER, Asterisk rings the extension, and the agent leaves the call. The agent can only transfer to `1002`.
 
 To test it, register `1002` (password `lab-1002-pass`) on a second device, such as Linphone on a phone on the same Wi-Fi, with domain `<laptop LAN IP>:5070` and transport TCP. If a firewall is on, allow your LAN to reach port 5070 and UDP 10000-10020.
 

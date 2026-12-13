@@ -47,7 +47,7 @@ MENU_PROMPT = (
 GREETING = f"Thank you for calling The Copper Tiffin, this is Meera. {MENU_PROMPT}"
 
 # Extensions the agent may transfer to. Anything else is refused.
-ALLOWED_EXTENSIONS = ("1001", "1002")
+ALLOWED_EXTENSIONS = ("1002",)
 RECEPTION_EXTENSION = "1002"
 ASTERISK_SIP = os.getenv("ASTERISK_SIP", "127.0.0.1:5070")
 
@@ -128,7 +128,7 @@ class FrontDesk(Agent):
         transferred or to speak to a person.
 
         Args:
-            extension: "1002" for the front desk, or "1001".
+            extension: "1002", the front desk.
         """
         if extension not in ALLOWED_EXTENSIONS:
             return f"Not transferred. Only these extensions exist: {', '.join(ALLOWED_EXTENSIONS)}."

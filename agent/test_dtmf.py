@@ -79,6 +79,11 @@ class Transfer(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(await agent.transfer_caller(session, ctx, "9999"))
         ctx.api.sip.transfer_sip_participant.assert_not_called()
 
+    async def test_the_caller_is_never_transferred_to_the_calling_softphone(self):
+        session, ctx = call()
+        self.assertFalse(await agent.transfer_caller(session, ctx, "1001"))
+        ctx.api.sip.transfer_sip_participant.assert_not_called()
+
     async def test_no_phone_caller_means_no_transfer(self):
         session, ctx = call(rtc.ParticipantKind.PARTICIPANT_KIND_STANDARD)
         self.assertFalse(await agent.transfer_caller(session, ctx, "1002"))
