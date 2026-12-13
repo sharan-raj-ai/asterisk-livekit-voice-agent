@@ -1,5 +1,7 @@
 # Asterisk + LiveKit voice agent
 
+[![tests](https://github.com/sharan-raj-ai/asterisk-livekit-voice-agent/actions/workflows/test.yml/badge.svg)](https://github.com/sharan-raj-ai/asterisk-livekit-voice-agent/actions/workflows/test.yml)
+
 Call a [LiveKit](https://docs.livekit.io/agents/) voice agent from a softphone through a self-hosted **Asterisk** PBX, on one Linux laptop.
 
 Asterisk, LiveKit server and LiveKit SIP all run on your own machine, so you can follow a call through every hop. The repo covers the Asterisk side (`pjsip.conf`, dialplan, endpoint matching), keypad input, transfers and measured response times. No phone number or carrier is needed, only a [Sarvam](https://www.sarvam.ai/) API key for speech and language.
