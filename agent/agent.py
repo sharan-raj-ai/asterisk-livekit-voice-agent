@@ -7,6 +7,7 @@ import asyncio
 import logging
 import os
 from collections.abc import Callable
+from datetime import datetime
 
 from dotenv import load_dotenv
 from livekit import api, rtc
@@ -22,6 +23,9 @@ from livekit.agents import (
 )
 from livekit.plugins import sarvam
 
+import latency
+import restaurant
+
 load_dotenv()
 
 logger = logging.getLogger("asterisk-agent")
@@ -32,11 +36,15 @@ LANGUAGE = os.getenv("AGENT_LANGUAGE", "en-IN")
 
 # Keypad menu. Keys are matched in code, not by the LLM, so they behave the same every time.
 MENU_REPLIES = {
-    "1": "You chose sales. What would you like to know?",
-    "2": "You chose support. What can I help you fix?",
+    "1": "Sure, let's book a table. Which day and time would you like?",
+    "2": "We are at 14 Lantern Street, Indiranagar, open Tuesday to Sunday for lunch and dinner. "
+    "What else can I tell you?",
 }
-MENU_PROMPT = "Press 1 for sales, 2 for support, 0 for reception, or just tell me what you need."
-GREETING = f"Hello, thanks for calling. {MENU_PROMPT}"
+MENU_PROMPT = (
+    "Press 1 to book a table, 2 for timings and location, 0 for the front desk, "
+    "or just tell me what you need."
+)
+GREETING = f"Thank you for calling The Copper Tiffin, this is Meera. {MENU_PROMPT}"
 
 # Extensions the agent may transfer to. Anything else is refused.
 ALLOWED_EXTENSIONS = ("1001", "1002")
@@ -98,25 +106,29 @@ def handle_dtmf(
 
 class FrontDesk(Agent):
     def __init__(self) -> None:
-        super().__init__(
-            instructions=(
-                "You are the phone assistant for a demo company, answering calls that come "
-                "through the company's Asterisk phone system. This is a voice call: reply in "
-                "one or two short, plain sentences, with no lists, markdown or emojis. "
-                "If you don't know something, say so briefly. "
-                "If the caller asks for a person, reception or an extension, call "
-                "transfer_to_extension. Reception is extension 1002. Never say you are "
-                "transferring them without calling it."
-            ),
-        )
+        super().__init__(instructions=restaurant.instructions(datetime.now(restaurant.TIMEZONE)))
+
+    @function_tool
+    async def book_table(self, name: str, date: str, time: str, guests: int) -> str:
+        """Book a table. Call only once you know all four details from the caller.
+
+        Args:
+            name: Name for the booking.
+            date: Date as YYYY-MM-DD.
+            time: Time as 24-hour HH:MM.
+            guests: Number of people.
+        """
+        result = restaurant.book(name, date, time, guests, now=datetime.now(restaurant.TIMEZONE))
+        logger.info("book_table: %s", result.split(":")[0].split(" for ")[0])
+        return result
 
     @function_tool
     async def transfer_to_extension(self, extension: str) -> str | None:
-        """Transfer the caller to an office phone. Only call this when the caller asks to be
+        """Transfer the caller to the restaurant's phone. Only call this when the caller asks to be
         transferred or to speak to a person.
 
         Args:
-            extension: "1002" for reception, or "1001".
+            extension: "1002" for the front desk, or "1001".
         """
         if extension not in ALLOWED_EXTENSIONS:
             return f"Not transferred. Only these extensions exist: {', '.join(ALLOWED_EXTENSIONS)}."
@@ -139,6 +151,9 @@ async def entrypoint(ctx: JobContext) -> None:
         tts=sarvam.TTS(target_language_code=LANGUAGE),
         turn_handling=TurnHandlingOptions(turn_detection="stt"),
     )
+
+    turns = latency.TurnLog(latency.LOG_PATH, call=ctx.room.name)
+    session.on("conversation_item_added", lambda ev: turns.add(ev.item))
 
     await session.start(agent=FrontDesk(), room=ctx.room)
     transfers: set[asyncio.Task] = set()

@@ -14,14 +14,14 @@ def keypress(digit: str, kind=rtc.ParticipantKind.PARTICIPANT_KIND_SIP):
 
 class KeypadMenu(unittest.TestCase):
     def test_each_menu_key_has_its_own_reply(self):
-        self.assertIn("sales", agent.dtmf_reply("1").lower())
-        self.assertIn("support", agent.dtmf_reply("2").lower())
+        self.assertIn("book a table", agent.dtmf_reply("1"))
+        self.assertIn("Lantern Street", agent.dtmf_reply("2"))
 
     def test_unknown_key_reprompts_with_the_options(self):
         for digit in ("9", "#", "*"):
             reply = agent.dtmf_reply(digit)
-            self.assertIn("1 for sales", reply)
-            self.assertIn("2 for support", reply)
+            self.assertIn("1 to book a table", reply)
+            self.assertIn("2 for timings", reply)
 
     def test_caller_keypress_interrupts_then_speaks(self):
         session = MagicMock()

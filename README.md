@@ -94,9 +94,13 @@ docker compose exec asterisk asterisk -rx "core show channels verbose"
 
 Both channels (`PJSIP/1001-...` and `PJSIP/livekit-...`) should show `g722`. If one shows `ulaw`, the softphone or LiveKit side fell back to G.711: check the softphone's codec order. `docker compose logs livekit-sip` also logs the negotiated codec.
 
+## The demo business
+
+The agent is the phone receptionist for The Copper Tiffin, a made-up South Indian restaurant in Bengaluru. It answers questions about hours, menu, prices, parking and allergies, books tables (saved to `agent/reservations.jsonl`), and transfers to the front desk. Everything it knows is in `agent/restaurant.py`; change that file to make it your own business.
+
 ## Keypad menu
 
-Press keys on the softphone's keypad during a call. `1` picks sales, `2` picks support, `0` transfers to reception (extension 1002), and any other key repeats the menu. A keypress cuts off whatever the agent is saying. The keys are handled in `agent.py` (`MENU_REPLIES`), not by the language model. Run the menu tests with `python -m unittest -v` from `agent/`.
+Press keys on the softphone's keypad during a call. `1` starts a table booking, `2` gives the address and opening days, `0` transfers to the front desk (extension 1002), and any other key repeats the menu. A keypress cuts off whatever the agent is saying. The keys are handled in `agent.py` (`MENU_REPLIES`), not by the language model. Run the menu tests with `python -m unittest -v` from `agent/`.
 
 ## Transfer to an extension
 
@@ -105,6 +109,29 @@ Press `0`, or ask the agent to transfer you. The agent says "Transferring you no
 The transfer target needs its own phone: register extension `1002` (password `lab-1002-pass`) on a second device, such as Linphone on a phone on the same Wi-Fi, with server `<laptop LAN IP>:5070` and G.722 enabled. If a firewall is on, allow your LAN to reach port 5070 and UDP 10000-10020.
 
 Asterisk takes the caller before it rings the extension, so if nobody answers within 20 seconds the dialplan sends them back to the agent, which greets them again.
+
+## Response time
+
+Time from the caller finishing a sentence to the agent's audio starting: **0.83 s median** (range 0.73 to 1.24 s), measured on 13 December 2026 over 18 turns in 3 calls.
+
+| Stage | Median (s) |
+|---|---|
+| Caller stops to agent audio starts | 0.83 |
+| End of caller's turn detected | 0.50 |
+| Final transcript | 0.29 |
+| LLM first token | 0.19 |
+| TTS first audio | 0.26 |
+
+Setup: Ubuntu 24.04 laptop with 8 GB RAM, home internet; the caller was Linphone on a phone on the same Wi-Fi. Sarvam `saaras:v3-realtime` (STT), `sarvam-105b` (LLM) and `bulbul:v3` (TTS), with the restaurant prompt of about 2,700 characters.
+
+How to read it:
+
+- This is a small sample. An earlier 6-turn call with a shorter prompt measured 1.54 s, mostly from slower speech generation, so expect it to vary with the network and the provider.
+- It is measured inside the agent, so it leaves out the delay through Asterisk and the softphone. The codec on the phone's leg was not recorded for these calls.
+- The stages overlap, so they don't add up to the total.
+- Only answers from the language model are counted, not the greeting or keypad replies. The greeting can take several seconds on the first call while the agent process starts.
+
+The agent logs every turn to `agent/latency.jsonl`. Run `python latency.py` from `agent/` to summarise your own calls.
 
 ## Troubleshooting
 
