@@ -1,0 +1,126 @@
+# Asterisk + LiveKit voice agent lab
+
+Call a LiveKit voice agent from a softphone through a self-hosted Asterisk PBX, all on one Linux laptop. No phone number, carrier or cloud account needed, apart from a Sarvam API key for speech and language.
+
+```
+Softphone (ext 1001) --SIP--> Asterisk 22 :5070 --SIP trunk--> LiveKit SIP :5060 --> LiveKit server :7880 --> agent.py
+```
+
+**Audio:** G.722 (16 kHz wideband) end to end on the SIP side, with G.711 as fallback. LiveKit SIP doesn't accept Opus on SIP; inside the LiveKit room audio is Opus, and the agent resamples to 16 kHz for Sarvam STT.
+
+**Scope:** Asterisk 22 LTS with PJSIP (should also work on Asterisk 20+). chan_sip is not supported; it was removed in Asterisk 21. Tested on Ubuntu 24.04, 8 GB RAM.
+
+**Local testing only:** LiveKit runs in `--dev` mode with the public keys `devkey` / `secret`, and the softphone password is in plain text. Don't expose these ports to the internet.
+
+## 1. Install the tools (once)
+
+1. **Docker Engine and the Compose plugin:** follow https://docs.docker.com/engine/install/ubuntu/ then run `sudo usermod -aG docker $USER` and log out and back in. Check with `docker compose version`.
+2. **LiveKit CLI:** `curl -sSL https://get.livekit.io/cli | bash`, then check with `lk --version`.
+3. **Python tools:** `sudo apt install python3-venv python3-pip`
+4. **A softphone with G.722:** Linphone (from linphone.org) is recommended because it supports G.722. Zoiper also works, but check G.722 is available in its audio codec settings.
+
+Check nothing else is using the SIP ports (both commands should print nothing):
+
+```bash
+sudo ss -lunp | grep -E ':5060 |:5070 '
+sudo ss -ltnp | grep -E ':7880 |:6379 '
+```
+
+## 2. Start Asterisk and LiveKit
+
+```bash
+cd asterisk-livekit-lab
+docker compose build asterisk     # first time only: 15-30 minutes, compiles Asterisk 22
+docker compose up -d
+docker compose ps                 # all four services should be "running"
+```
+
+Check Asterisk loaded the config:
+
+```bash
+docker compose exec asterisk asterisk -rx "core show version"
+docker compose exec asterisk asterisk -rx "pjsip show endpoints"   # shows 1001 and livekit
+```
+
+## 3. Create the LiveKit trunk and dispatch rule (once)
+
+```bash
+export LIVEKIT_URL=http://127.0.0.1:7880 LIVEKIT_API_KEY=devkey LIVEKIT_API_SECRET=secret
+lk sip inbound create livekit/inbound-trunk.json
+lk sip dispatch create livekit/dispatch-rule.json
+lk sip inbound list && lk sip dispatch list
+```
+
+With `lk` 3.x, also run `export LIVEKIT_LEGACY_AUTH=1` first. Without it `lk` expects a LiveKit Cloud sign-in and fails with `no user is signed in`, even against a local server.
+
+The trunk accepts calls to number `2000` from `127.0.0.1` (your Asterisk). The dispatch rule puts each caller in their own room (`call-...`) and sends the agent named `asterisk-agent`.
+
+## 4. Run the agent
+
+```bash
+cd agent
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env              # then put your SARVAM_API_KEY in .env
+python agent.py dev
+```
+
+Leave it running. It logs `registered worker` when connected to LiveKit.
+
+## 5. Set up the softphone and call
+
+Add a SIP account:
+
+| Setting | Value |
+|---|---|
+| Username / extension | `1001` |
+| Password | `lab-1001-pass` |
+| Domain / server | `127.0.0.1:5070` |
+| Transport | TCP for Linphone 6 (it has no usable UDP port while LiveKit SIP holds 5060); UDP works with softphones that open their own |
+| STUN / ICE | Off |
+| Audio codecs | G.722 enabled and first, then PCMU (G.711 µ-law) |
+
+It should show as registered. Check from Asterisk with `asterisk -rx "pjsip show contacts"`.
+
+**Use headphones.** With laptop speakers the microphone picks up the agent's voice, and the agent ends up answering itself.
+
+**Dial `2000`.** The agent should greet you within a few seconds. Talk to it; hang up when done.
+
+Confirm you got wideband audio, during the call:
+
+```bash
+docker compose exec asterisk asterisk -rx "core show channels verbose"
+```
+
+Both channels (`PJSIP/1001-...` and `PJSIP/livekit-...`) should show `g722`. If one shows `ulaw`, the softphone or LiveKit side fell back to G.711: check the softphone's codec order. `docker compose logs livekit-sip` also logs the negotiated codec.
+
+## Troubleshooting
+
+Watch everything while you call:
+
+```bash
+docker compose logs -f livekit-sip                  # in one terminal
+docker compose exec asterisk asterisk -rvvv         # in another; then type: pjsip set logger on
+```
+
+| Symptom | Likely cause | Check |
+|---|---|---|
+| Softphone won't register | Wrong server or password | Domain must be `127.0.0.1:5070`; `pjsip show endpoints` should list 1001 |
+| Dialing 2000 fails at once | Asterisk can't reach LiveKit SIP | `docker compose ps`; `livekit-sip` logs should show an INVITE |
+| LiveKit SIP rejects the call (404/403) | Trunk number or address mismatch | `lk sip inbound list`: number `2000`, allowed address `127.0.0.1` |
+| Call connects, agent never joins | Agent name mismatch or agent not running | `agent_name` in `dispatch-rule.json` must equal `AGENT_NAME` (`asterisk-agent`); check the agent terminal |
+| Agent joins but you hear nothing | Sarvam key or TTS error | Agent terminal shows the API error |
+| Call works but sounds narrowband | G.711 negotiated instead of G.722 | `core show channels verbose`; put G.722 first in the softphone |
+| One-way or no audio | Media ports blocked or overlapping | Asterisk uses 10000-10020, LiveKit SIP 10100-10150; `sudo ufw status` |
+
+## Stop
+
+```bash
+docker compose down
+```
+
+## Next
+
+- DTMF: send keypresses from the softphone to the agent.
+- Warm transfer: hand the caller from the agent to extension 1001 through Asterisk.
+- FreePBX 17: the same trunk configured through FreePBX's Trunks and Inbound Routes screens.
