@@ -96,7 +96,15 @@ Both channels (`PJSIP/1001-...` and `PJSIP/livekit-...`) should show `g722`. If 
 
 ## Keypad menu
 
-Press keys on the softphone's keypad during a call. `1` picks sales, `2` picks support, `0` asks for a transfer (not available yet), and any other key repeats the menu. A keypress cuts off whatever the agent is saying. The keys are handled in `agent.py` (`MENU_REPLIES`), not by the language model. Run the menu tests with `python -m unittest -v` from `agent/`.
+Press keys on the softphone's keypad during a call. `1` picks sales, `2` picks support, `0` transfers to reception (extension 1002), and any other key repeats the menu. A keypress cuts off whatever the agent is saying. The keys are handled in `agent.py` (`MENU_REPLIES`), not by the language model. Run the menu tests with `python -m unittest -v` from `agent/`.
+
+## Transfer to an extension
+
+Press `0`, or ask the agent to transfer you. The agent says "Transferring you now", LiveKit sends Asterisk a SIP REFER, and Asterisk rings the extension. The agent leaves the call. Only 1001 and 1002 are allowed.
+
+The transfer target needs its own phone: register extension `1002` (password `lab-1002-pass`) on a second device, such as Linphone on a phone on the same Wi-Fi, with server `<laptop LAN IP>:5070` and G.722 enabled. If a firewall is on, allow your LAN to reach port 5070 and UDP 10000-10020.
+
+Asterisk takes the caller before it rings the extension, so if nobody answers within 20 seconds the dialplan sends them back to the agent, which greets them again.
 
 ## Troubleshooting
 
@@ -125,6 +133,5 @@ docker compose down
 
 ## Next
 
-- DTMF: send keypresses from the softphone to the agent.
-- Warm transfer: hand the caller from the agent to extension 1001 through Asterisk.
+- Warm transfer: brief the person before connecting the caller.
 - FreePBX 17: the same trunk configured through FreePBX's Trunks and Inbound Routes screens.
